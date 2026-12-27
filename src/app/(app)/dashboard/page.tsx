@@ -17,9 +17,12 @@ export default async function DashboardPage() {
     <div className="stack">
       <h1>{business.name}</h1>
       {business.channels.map((channel) => (
-        <section key={channel} className="card">
+        <section key={channel} className="card stack">
           <h2>{channelInfo[channel].title}</h2>
           <p>{channelInfo[channel].detail}</p>
+          <Link className="button" href={`/channels/${channel}`}>
+            شوف أرقام الحملات
+          </Link>
         </section>
       ))}
       <p>التشخيص لسا مش جاهز، وما في أي حساب إعلاني مربوط.</p>
