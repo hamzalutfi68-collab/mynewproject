@@ -2,9 +2,9 @@ import "server-only";
 import { ObjectId, type Db } from "mongodb";
 import type { SalesChannel } from "@/lib/business/schema";
 import { findOwnedBusiness } from "@/lib/business/store";
-import { addDays, dayIn, lastFullWeek, weekOf } from "@/lib/dates";
+import { addDays, dayIn, lastFullWeek, weekOf, type DayRange } from "@/lib/dates";
 import { dailyMetrics } from "@/lib/db/collections";
-import type { MetaSource } from "@/lib/meta/source";
+import type { MetaSource, SourceKind } from "@/lib/meta/source";
 
 const WEEKS_TO_SYNC = 4;
 
@@ -33,15 +33,34 @@ export async function syncMetrics(db: Db, ownerId: ObjectId, source: MetaSource,
   return true;
 }
 
-/** أرقام آخر أسبوع مخزّن لطريقة بيع وحدة، أو null إذا ما سحبنا شي لسا. */
-export async function findLatestWeek(db: Db, ownerId: ObjectId, businessId: ObjectId, channel: SalesChannel) {
+/** أول وآخر يوم عنا أرقامهم لطريقة بيع وحدة، أو null إذا ما سحبنا شي لسا. */
+export async function findStoredDays(db: Db, ownerId: ObjectId, businessId: ObjectId, channel: SalesChannel) {
   const owned = { ownerId, businessId, channel };
   const latest = await dailyMetrics(db).findOne(owned, { sort: { date: -1 } });
   if (!latest) return null;
 
-  const week = weekOf(latest.date);
-  const metrics = await dailyMetrics(db)
-    .find({ ...owned, source: latest.source, date: { $gte: week.from, $lte: week.to } })
+  const { source, currency } = latest;
+  const earliest = await dailyMetrics(db).findOne({ ...owned, source }, { sort: { date: 1 } });
+  return { days: { from: earliest?.date ?? latest.date, to: latest.date }, source, currency };
+}
+
+export function findMetrics(
+  db: Db,
+  ownerId: ObjectId,
+  businessId: ObjectId,
+  { channel, source, range }: { channel: SalesChannel; source: SourceKind; range: DayRange },
+) {
+  return dailyMetrics(db)
+    .find({ ownerId, businessId, channel, source, date: { $gte: range.from, $lte: range.to } })
     .toArray();
-  return { week, metrics, currency: latest.currency, source: latest.source };
+}
+
+/** أرقام آخر أسبوع مخزّن لطريقة بيع وحدة، أو null إذا ما سحبنا شي لسا. */
+export async function findLatestWeek(db: Db, ownerId: ObjectId, businessId: ObjectId, channel: SalesChannel) {
+  const stored = await findStoredDays(db, ownerId, businessId, channel);
+  if (!stored) return null;
+
+  const { source, currency } = stored;
+  const week = weekOf(stored.days.to);
+  return { week, metrics: await findMetrics(db, ownerId, businessId, { channel, source, range: week }), currency, source };
 }
