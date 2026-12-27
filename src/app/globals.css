@@ -190,45 +190,6 @@ input {
   border-color: var(--magenta);
 }
 
-.card.dark {
-  background: var(--navy);
-  color: var(--paper);
-}
-
-.card > .button {
-  align-self: flex-start;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: 1rem 1.5rem;
-}
-
-.stats dt {
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-
-.stats dd {
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.dark .stats dt {
-  color: #c3cad3;
-}
-
-.dark .stats dd {
-  font-size: 1.5rem;
-}
-
-.demo-note {
-  padding: 0.75rem 1rem;
-  border: 2px dashed var(--magenta);
-  border-radius: 0.625rem;
-}
-
 .chart-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
@@ -276,4 +237,43 @@ input {
   counter-increment: advice;
   content: counter(advice) ". ";
   color: var(--magenta);
+}
+
+.card.dark {
+  background: var(--navy);
+  color: var(--paper);
+}
+
+.card > .button {
+  align-self: flex-start;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.stats dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.stats dd {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.dark .stats dt {
+  color: #c3cad3;
+}
+
+.dark .stats dd {
+  font-size: 1.5rem;
+}
+
+.demo-note {
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--magenta);
+  border-radius: 0.625rem;
 }
