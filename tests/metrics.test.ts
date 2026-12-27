@@ -4,7 +4,8 @@ import { createBusiness, updateBusiness } from "@/lib/business/store";
 import { dayIn, lastFullWeek, weekOf } from "@/lib/dates";
 import { dailyMetrics } from "@/lib/db/collections";
 import { demoSource } from "@/lib/meta/demo";
-import { findLatestWeek, syncMetrics } from "@/lib/metrics/store";
+import { matchCampaigns, parseFilter, presetRanges } from "@/lib/metrics/filter";
+import { findLatestWeek, findMetrics, findStoredDays, syncMetrics } from "@/lib/metrics/store";
 import { costPer, summarize } from "@/lib/metrics/summary";
 import { formatMoney } from "@/lib/money";
 import { setupTestDb } from "./db";
@@ -49,6 +50,34 @@ test("بلا نتائج ما في تكلفة", () => {
   expect(costPer(500, 10)).toBe(50);
 });
 
+test("الفلتر بيقرأ الأيام من الرابط، وبيتجاهل الغلط", () => {
+  const stored = { from: "2026-11-29", to: "2026-12-26" };
+  const rangeOf = (params: Record<string, string | string[]>) => parseFilter(params, stored).range;
+
+  expect(parseFilter({}, stored)).toEqual({ range: week, query: "" });
+  expect(rangeOf({ from: "2026-12-01", to: "2026-12-03" })).toEqual({ from: "2026-12-01", to: "2026-12-03" });
+  expect(rangeOf({ from: "2026-12-03", to: "2026-12-01" })).toEqual({ from: "2026-12-01", to: "2026-12-03" });
+  expect(rangeOf({ from: "2026-12-10", to: "" })).toEqual({ from: "2026-12-10", to: stored.to });
+  expect(rangeOf({ to: "2026-12-10" })).toEqual({ from: stored.from, to: "2026-12-10" });
+  for (const bad of ["2026-02-31", "2026-99-01", "بكرا", '{"$gt":""}']) expect(rangeOf({ from: bad })).toEqual(week);
+  expect(rangeOf({ from: ["2026-12-01", "2026-12-02"] })).toEqual(week);
+  expect(presetRanges(stored).map((preset) => preset.range.from)).toEqual(["2026-12-20", "2026-12-13", "2026-11-29"]);
+});
+
+test("البحث برقم الحملة أو اسمها، كامل أو جزء منه", () => {
+  const campaigns = [
+    { campaignId: "120210000000000001", campaignName: "Winter Sale" },
+    { campaignId: "120210000000000002", campaignName: "المنتج الجديد" },
+  ];
+  const ids = (query: string) => matchCampaigns(campaigns, query).map((c) => c.campaignId.at(-1));
+  expect(ids("120210000000000002")).toEqual(["2"]);
+  expect(ids("0001")).toEqual(["1"]);
+  expect(ids("winter")).toEqual(["1"]);
+  expect(ids("المنتج")).toEqual(["2"]);
+  expect(ids("")).toEqual(["1", "2"]);
+  expect(ids(".*")).toEqual([]);
+});
+
 test("المبلغ بينعرض حسب خانات العملة", () => {
   expect(formatMoney(180_00, "USD")).toBe("$180.00");
   expect(formatMoney(1500, "JOD")).toContain("1.500");
@@ -63,6 +92,13 @@ test("ما حدا بيوصل لأرقام غيره، ولا بيسحب بلا ب
   expect(await findLatestWeek(db(), stranger, businessId, "messages")).toBeNull();
   expect(await syncMetrics(db(), stranger, demoSource, now)).toBe(false);
   expect(await dailyMetrics(db()).countDocuments({ ownerId: stranger })).toBe(0);
+
+  const range = { from: "2026-12-22", to: "2026-12-22" };
+  const picked = { channel: "messages", source: "demo", range } as const;
+  expect(await findStoredDays(db(), stranger, businessId, "messages")).toBeNull();
+  expect(await findMetrics(db(), stranger, businessId, picked)).toEqual([]);
+  expect(await findStoredDays(db(), owner, businessId, "messages")).toMatchObject({ days: { from: "2026-11-29", to: week.to } });
+  expect((await findMetrics(db(), owner, businessId, picked)).map((m) => m.date)).toEqual(Array(3).fill("2026-12-22"));
 
   const latest = await findLatestWeek(db(), owner, businessId, "messages");
   expect(latest).toMatchObject({ week, currency: "USD", source: "demo" });
