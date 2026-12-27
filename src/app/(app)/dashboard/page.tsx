@@ -20,12 +20,15 @@ export default async function DashboardPage() {
         <section key={channel} className="card stack">
           <h2>{channelInfo[channel].title}</h2>
           <p>{channelInfo[channel].detail}</p>
-          <Link className="button" href={`/channels/${channel}`}>
+          <Link className="button" href={`/channels/${channel}/diagnosis`}>
+            شوف التشخيص
+          </Link>
+          <Link className="button secondary" href={`/channels/${channel}`}>
             شوف أرقام الحملات
           </Link>
         </section>
       ))}
-      <p>التشخيص لسا مش جاهز، وما في أي حساب إعلاني مربوط.</p>
+      <p>ما في أي حساب إعلاني مربوط لسا.</p>
       <div>
         <Link className="button secondary" href="/where-you-sell">
           غيّر وين بتبيع

@@ -11,4 +11,5 @@ export async function loadDemoMetrics(): Promise<void> {
   const user = await requireUser();
   if (!(await syncMetrics(await getDb(), user.id, demoSource))) redirect("/where-you-sell");
   revalidatePath("/channels/[channel]", "page");
+  revalidatePath("/channels/[channel]/diagnosis", "page");
 }
